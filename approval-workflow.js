@@ -27,6 +27,14 @@ const APPROVAL_PENDING = 'Menunggu Verifikasi Supervisor'; // step 1
 const APPROVAL_STEP2 = 'Menunggu Approval Superintendent'; // step 2
 const APPROVAL_DONE = 'Disetujui';
 
+// Status selain STEP2/Disetujui (kosong, atau sisa versi lama mis. "Menunggu Approval")
+// dianggap masih antre verifikasi Supervisor. Sebelumnya cocok-persis, jadi baris dengan
+// status nyasar nggak muncul di antrean Supervisor maupun Superintendent.
+function approvalStatusOf(r) {
+  const v = (r.status_approval || '').toString().trim();
+  return v === APPROVAL_STEP2 || v === APPROVAL_DONE ? v : APPROVAL_PENDING;
+}
+
 /* ---------------------------------------------------------------------
    1. PATCH CONFIG YANG SUDAH ADA (tidak menyentuh app.js)
    --------------------------------------------------------------------- */
@@ -56,7 +64,7 @@ badgeForStatus = function (val) {
   const v = (val || '').toString().trim().toLowerCase();
   if (v === 'disetujui') return `<span class="badge badge-done">${esc(val)}</span>`;
   if (v === 'menunggu approval superintendent') return `<span class="badge badge-progress">${esc(val)}</span>`;
-  if (v === 'menunggu verifikasi supervisor') return `<span class="badge badge-notyet">${esc(val)}</span>`;
+  if (v === 'menunggu verifikasi supervisor' || v === 'menunggu approval') return `<span class="badge badge-notyet">${esc(val)}</span>`;
   return _prevBadgeForStatus(val);
 };
 
@@ -195,7 +203,7 @@ async function fetchApprovalRows() {
   for (const table of APPROVAL_TABLES) {
     const rows = await ensureData(table); // sudah dibatasi zona/petak sesuai role
     rows
-      .filter(r => (r.status_approval || APPROVAL_PENDING) === step.pendingStatus)
+      .filter(r => approvalStatusOf(r) === step.pendingStatus)
       .forEach(r => items.push({ table, row: r }));
   }
   return items;
@@ -236,7 +244,7 @@ function paintApproval(items) {
                 <td>${esc(it.row.superitendent)}</td>
                 <td>${esc(it.row.supervisor)}</td>
                 <td>${esc(it.row.staff)}</td>
-                <td>${badgeForStatus(it.row.status_approval || APPROVAL_PENDING)}</td>
+                <td>${badgeForStatus(approvalStatusOf(it.row))}</td>
                 <td><button class="btn btn-primary btn-sm" onclick="approveOne('${it.table}', ${it.row.id})">${esc(step.actionLabel)}</button></td>
               </tr>`).join('')}
           </tbody>
@@ -358,7 +366,7 @@ refreshAllCounts = async function () {
   let pending = 0;
   for (const t of APPROVAL_TABLES) {
     const rows = await ensureData(t);
-    pending += rows.filter(r => (r.status_approval || APPROVAL_PENDING) === step.pendingStatus).length;
+    pending += rows.filter(r => approvalStatusOf(r) === step.pendingStatus).length;
   }
   const el = $('#countBadge_approval');
   if (el) el.textContent = pending;
