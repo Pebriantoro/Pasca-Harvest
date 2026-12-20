@@ -52,30 +52,14 @@ canDeleteModule = function (moduleKey) {
   return _prevCanDeleteModulePH(moduleKey);
 };
 
-// --- 2) status_pengecekan_pasca_hvt jadi manual beneran (pass-through),
-// bukan diturunkan otomatis dari kelengkapan 3 kategori kondisi ---
+// --- 2) status_pengecekan_pasca_hvt OTOMATIS: SUDAH kalau 3 kategori kondisi
+// (Baik/Cukup/Kurang) terisi semua, selain itu BELUM. Tidak diinput manual. ---
 computeStatusPengecekanPascaHVT = function (row) {
-  const v = (row.status_pengecekan_pasca_hvt || '').toString().trim().toUpperCase();
-  return v === 'SUDAH' ? 'SUDAH' : 'BELUM';
+  const lengkap = KATEGORI_PASCA_TRIGGER_COLS.every(c => KATEGORI_PASCA_NILAI[row[c]] !== undefined);
+  return lengkap ? 'SUDAH' : 'BELUM';
 };
 
-// fieldHTML: render dropdown SUDAH/BELUM beneran (bukan <input disabled>
-// hardcoded) begitu field ini tidak sedang dikunci utk role saat ini.
-const _prevFieldHTMLPH = fieldHTML;
-fieldHTML = function (col, val, readonly) {
-  if (col === 'status_pengecekan_pasca_hvt' && !readonly) {
-    const meta = FIELD_META[col];
-    const shown = val || 'BELUM';
-    const options = meta.options.map(o => `<option value="${o}" ${shown === o ? 'selected' : ''}>${o}</option>`).join('');
-    return `<div><label class="field-label">${meta.label}</label><select class="input" id="field_status_pengecekan_pasca_hvt" name="status_pengecekan_pasca_hvt">${options}</select></div>`;
-  }
-  return _prevFieldHTMLPH(col, val, readonly);
-};
-
-// updateKategoriPascaHarvestPreview asli ikut nimpa field status_pengecekan_pasca_hvt
-// balik ke auto-compute tiap kali kategori kondisi diubah (peninggalan logic lama) —
-// override supaya cuma preview "Kategori Pasca Harvest" (yang memang auto) yang
-// diupdate, field status pengecekan dibiarkan sesuai pilihan staff.
+// Preview live: Kategori Pasca Harvest + Status Pengecekan ikut berubah tiap kategori diubah.
 updateKategoriPascaHarvestPreview = function () {
   const field = $('#field_kategori_pasca_harvest');
   const form = $('#recordForm');
@@ -85,6 +69,13 @@ updateKategoriPascaHarvestPreview = function () {
   const kategori = computeKategoriPascaHarvest(row);
   field.value = kategori;
   field.style.color = kategori === 'Baik' ? 'var(--accent-green)' : kategori === 'Cukup' ? 'var(--accent-gold)' : kategori === 'Kurang' ? 'var(--accent-red)' : '';
+  // Status Pengecekan otomatis: SUDAH begitu 3 kategori kondisi terisi semua.
+  const st = $('#field_status_pengecekan_pasca_hvt');
+  if (st) {
+    const status = computeStatusPengecekanPascaHVT(row);
+    st.value = status;
+    st.style.color = status === 'SUDAH' ? 'var(--accent-green)' : 'var(--accent-red-text)';
+  }
 };
 
 // --- 3) saveRecord Pasca Harvest: sama seperti versi approval-workflow.js,
@@ -189,12 +180,14 @@ const ADMIN_EDITABLE_PASCA_HARVEST = [
   'zona', 'superitendent', 'supervisor', 'staff',
 ];
 const STAFF_EDITABLE_PASCA_HARVEST = [
-  'status_pengecekan_pasca_hvt',
+  // status_pengecekan_pasca_hvt otomatis (SUDAH kalau 3 kategori di bawah terisi semua).
   'kategori_kondisi_juringan',
   'kategori_tunggul',
   'kategori_kondisi_gulma',
   // kategori_pasca_harvest sengaja tidak di sini — tetap otomatis+disabled.
 ];
+
+const AUTO_PASCA_HARVEST = ['status_pengecekan_pasca_hvt', 'kategori_pasca_harvest'];
 
 const _prevOpenRecordModalPH = openRecordModal;
 openRecordModal = async function (table, id) {
@@ -205,7 +198,7 @@ openRecordModal = async function (table, id) {
   const editableCols = role === 'admin' ? ADMIN_EDITABLE_PASCA_HARVEST : STAFF_EDITABLE_PASCA_HARVEST;
   const noteText = role === 'admin'
     ? 'Anda hanya bisa mengisi data master petak (kolom B–P). Kolom pengecekan pasca HVT (Q–U) diisi oleh staff.'
-    : 'Anda hanya bisa mengisi hasil pengecekan pasca HVT (kolom Q–U, kolom U otomatis terisi). Data master petak (kolom B–P) diisi oleh admin.';
+    : 'Anda hanya bisa mengisi 3 kategori kondisi (Juringan, Tunggul, Gulma). Status Pengecekan & Kategori Pasca Harvest otomatis terisi. Data master petak (kolom B–P) diisi oleh admin.';
 
   const cfg = TABLES[table];
   const record = id ? state[table].data.find(r => r.id === id) : null;
@@ -249,7 +242,9 @@ openRecordModal = async function (table, id) {
     const ok = editableCols.includes(col);
     box.classList.add(ok ? 'ph-field-edit' : 'ph-field-lock');
     box.querySelector('.field-label')?.insertAdjacentHTML('beforeend',
-      ok ? ' <span class="ph-tag ph-tag-edit">Isi di sini</span>' : ' <span class="ph-tag ph-tag-lock">Dikunci</span>');
+      ok ? ' <span class="ph-tag ph-tag-edit">Isi di sini</span>'
+         : AUTO_PASCA_HARVEST.includes(col) ? ' <span class="ph-tag ph-tag-lock">Otomatis</span>'
+         : ' <span class="ph-tag ph-tag-lock">Dikunci</span>');
   });
   updateKategoriPascaHarvestPreview();
 };

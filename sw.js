@@ -17,7 +17,7 @@
      terutama utk aset cache-first di atas).
    ===================================================================== */
 
-const CACHE_NAME = 'estate2-shell-v28';
+const CACHE_NAME = 'estate2-shell-v29';
 const STATIC_ASSETS = [
   './manifest.json',
   './logo.png',
