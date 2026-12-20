@@ -64,7 +64,7 @@ async function computePascaHarvestReminders(){
     if(!petak) return;
     const alasan = [];
 
-    if((r.status_pengecekan_pasca_hvt || '').toString().trim().toUpperCase() !== 'SUDAH'){
+    if(!isSudahDicekPascaHVT(r)){
       alasan.push('Status Pengecekan Pasca HVT masih BELUM');
     }
 

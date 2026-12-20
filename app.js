@@ -112,6 +112,13 @@ function computeKategoriPascaHarvest(row){
   return 'Baik';
 }
 
+// Sudah dicek = dropdown manual SUDAH, ATAU ketiga kategori kondisi (Juringan/Tunggul/Gulma)
+// sudah diisi Baik/Cukup/Kurang. Staff sering isi kategori tapi lupa ubah dropdown -> angka dashboard nyangkut.
+function isSudahDicekPascaHVT(r){
+  if((r.status_pengecekan_pasca_hvt || '').toString().trim().toUpperCase() === 'SUDAH') return true;
+  return KATEGORI_PASCA_TRIGGER_COLS.every(c => KATEGORI_PASCA_NILAI[r[c]] !== undefined);
+}
+
 // Status Pengecekan Pasca HVT sekarang OTOMATIS: SUDAH begitu 3 kategori kondisi
 // (Juringan/Tunggul/Gulma) semuanya terisi, BELUM kalau salah satu masih kosong.
 // Tidak pernah diinput manual lagi (lihat fieldHTML & saveRecord override).
@@ -2708,14 +2715,13 @@ function toggleStaffPengecekanDetail(table, staffName, label, status){
     }
     if(name !== staffName) return false;
     if(status === 'ALL') return true;
-    const st2 = (r.status_pengecekan_pasca_hvt || '').toString().trim().toUpperCase();
-    return status === 'SUDAH' ? st2 === 'SUDAH' : st2 !== 'SUDAH';
+    return status === 'SUDAH' ? isSudahDicekPascaHVT(r) : !isSudahDicekPascaHVT(r);
   });
   const color = status === 'SUDAH' ? 'var(--accent-green)' : status === 'BELUM' ? 'var(--accent-red)' : 'var(--accent-blue)';
   openStatDrawer(
     'staffPengecekan|' + table + '|' + staffName + '|' + status,
     `${staffName} — ${label}`, color, ['Petak','Zona','Status Pengecekan'],
-    list.map(r => [r.petak||'-', r.zona||'-', (r.status_pengecekan_pasca_hvt||'BELUM').toString().toUpperCase()]),
+    list.map(r => [r.petak||'-', r.zona||'-', isSudahDicekPascaHVT(r) ? 'SUDAH' : 'BELUM']),
     'Tidak ada petak'
   );
 }
@@ -2796,8 +2802,7 @@ function paintTablePage(table, allRows){
     // seolah 100% SUDAH padahal sebagian petak sebenarnya belum dicek.
     const m = { SUDAH:0, BELUM:0 };
     harvestedRows.forEach(r => {
-      const status = (r.status_pengecekan_pasca_hvt || '').toString().trim().toUpperCase();
-      if(status === 'SUDAH') m.SUDAH++; else m.BELUM++;
+      if(isSudahDicekPascaHVT(r)) m.SUDAH++; else m.BELUM++;
     });
     return m;
   })() : null;
@@ -2819,8 +2824,7 @@ function paintTablePage(table, allRows){
       }
       if(!staffPengecekanStats[name]) staffPengecekanStats[name] = { total:0, sudah:0, belum:0 };
       staffPengecekanStats[name].total++;
-      const status = (r.status_pengecekan_pasca_hvt || '').toString().trim().toUpperCase();
-      if(status === 'SUDAH') staffPengecekanStats[name].sudah++;
+      if(isSudahDicekPascaHVT(r)) staffPengecekanStats[name].sudah++;
       else staffPengecekanStats[name].belum++;
     });
   }
@@ -3741,8 +3745,7 @@ async function renderDashboard(){
   const dashPengecekanAgg = (() => {
     const m = { SUDAH:0, BELUM:0 };
     dashHarvestedRows.forEach(r => {
-      const status = (r.status_pengecekan_pasca_hvt || '').toString().trim().toUpperCase();
-      if(status === 'SUDAH') m.SUDAH++; else m.BELUM++;
+      if(isSudahDicekPascaHVT(r)) m.SUDAH++; else m.BELUM++;
     });
     return m;
   })();
