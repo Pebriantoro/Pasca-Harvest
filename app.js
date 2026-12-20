@@ -3041,7 +3041,7 @@ function paintTablePage(table, allRows){
           <tbody>
             ${pageRows.length===0 ? `<tr><td colspan="${cfg.listColumns.length+1}"><div class="empty-state">Tidak ada data yang cocok.</div></td></tr>` :
               pageRows.map(r => `<tr>
-                ${cfg.listColumns.map(c => `<td>${renderCell(c, r[c])}</td>`).join('')}
+                ${cfg.listColumns.map(c => `<td>${renderCell(c, (c==='status_approval' && table==='pasca_harvest' && computeStatusPengecekanPascaHVT(r)!=='SUDAH') ? 'Belum Dilakukan Pengecekan' : r[c])}</td>`).join('')}
                 <td>
                   <div style="display:flex; gap:6px;">
                     ${currentProfile?.role !== 'manager' ? `<button class="btn btn-outline btn-sm" onclick="openRecordModal('${table}', ${r.id})">Lihat/Edit</button>` : ''}

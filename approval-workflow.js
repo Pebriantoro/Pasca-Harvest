@@ -27,6 +27,11 @@ const APPROVAL_PENDING = 'Menunggu Verifikasi Supervisor'; // step 1
 const APPROVAL_STEP2 = 'Menunggu Approval Superintendent'; // step 2
 const APPROVAL_DONE = 'Disetujui';
 
+// Pasca Harvest yang belum dicek staff (3 kategori kondisi belum terisi) belum masuk antrean approval.
+function approvalEligible(table, r) {
+  return table !== 'pasca_harvest' || computeStatusPengecekanPascaHVT(r) === 'SUDAH';
+}
+
 // Status selain STEP2/Disetujui (kosong, atau sisa versi lama mis. "Menunggu Approval")
 // dianggap masih antre verifikasi Supervisor. Sebelumnya cocok-persis, jadi baris dengan
 // status nyasar nggak muncul di antrean Supervisor maupun Superintendent.
@@ -64,7 +69,7 @@ badgeForStatus = function (val) {
   const v = (val || '').toString().trim().toLowerCase();
   if (v === 'disetujui') return `<span class="badge badge-done">${esc(val)}</span>`;
   if (v === 'menunggu approval superintendent') return `<span class="badge badge-progress">${esc(val)}</span>`;
-  if (v === 'menunggu verifikasi supervisor' || v === 'menunggu approval') return `<span class="badge badge-notyet">${esc(val)}</span>`;
+  if (v === 'menunggu verifikasi supervisor' || v === 'menunggu approval' || v === 'belum dilakukan pengecekan') return `<span class="badge badge-notyet">${esc(val)}</span>`;
   return _prevBadgeForStatus(val);
 };
 
@@ -203,7 +208,7 @@ async function fetchApprovalRows() {
   for (const table of APPROVAL_TABLES) {
     const rows = await ensureData(table); // sudah dibatasi zona/petak sesuai role
     rows
-      .filter(r => approvalStatusOf(r) === step.pendingStatus)
+      .filter(r => approvalEligible(table, r) && approvalStatusOf(r) === step.pendingStatus)
       .forEach(r => items.push({ table, row: r }));
   }
   return items;
@@ -366,7 +371,7 @@ refreshAllCounts = async function () {
   let pending = 0;
   for (const t of APPROVAL_TABLES) {
     const rows = await ensureData(t);
-    pending += rows.filter(r => approvalStatusOf(r) === step.pendingStatus).length;
+    pending += rows.filter(r => approvalEligible(t, r) && approvalStatusOf(r) === step.pendingStatus).length;
   }
   const el = $('#countBadge_approval');
   if (el) el.textContent = pending;
