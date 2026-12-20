@@ -224,7 +224,8 @@ openRecordModal = async function (table, id) {
         <button class="btn btn-outline btn-icon" onclick="closeModal()">✕</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:11.5px; color:var(--text-faint); margin:-4px 0 14px;">${noteText}</p>
+        <p style="font-size:11.5px; color:var(--text-faint); margin:-4px 0 8px;">${noteText}</p>
+        <div class="ph-legend"><span class="ph-tag ph-tag-edit">Isi di sini</span> boleh kamu isi &nbsp;·&nbsp; <span class="ph-tag ph-tag-lock">Dikunci</span> bukan bagian kamu / otomatis</div>
         <form id="recordForm" class="form-grid">
           ${cfg.columns.map(col => {
             const locked = !editableCols.includes(col);
@@ -240,8 +241,35 @@ openRecordModal = async function (table, id) {
     </div>
   `;
   document.body.appendChild(overlay);
+  // Tandai tiap field: boleh diisi (hijau) vs dikunci (redup) sesuai role.
+  const formEl = overlay.querySelector('#recordForm');
+  cfg.columns.forEach(col => {
+    const box = formEl.elements[col]?.closest('div');
+    if (!box) return;
+    const ok = editableCols.includes(col);
+    box.classList.add(ok ? 'ph-field-edit' : 'ph-field-lock');
+    box.querySelector('.field-label')?.insertAdjacentHTML('beforeend',
+      ok ? ' <span class="ph-tag ph-tag-edit">Isi di sini</span>' : ' <span class="ph-tag ph-tag-lock">Dikunci</span>');
+  });
   updateKategoriPascaHarvestPreview();
 };
+
+// Gaya penanda field editable/terkunci di form Pasca Harvest.
+if (!document.getElementById('phFieldMarkStyle')) {
+  const st = document.createElement('style');
+  st.id = 'phFieldMarkStyle';
+  st.textContent = `
+    .ph-field-edit { border-left: 3px solid var(--accent-green); padding-left: 10px; }
+    .ph-field-edit .input { border-color: var(--accent-green); }
+    .ph-field-lock { opacity: .5; }
+    .ph-field-lock .input { cursor: not-allowed; }
+    .ph-tag { display: inline-block; font-size: 9.5px; font-weight: 600; letter-spacing: .3px; text-transform: none; padding: 1px 7px; border-radius: 99px; vertical-align: middle; }
+    .ph-tag-edit { background: rgba(76,175,80,.18); color: var(--accent-green); }
+    .ph-tag-lock { background: rgba(160,160,160,.18); color: var(--text-faint); }
+    .ph-legend { font-size: 11.5px; color: var(--text-faint); margin: 0 0 14px; }
+  `;
+  document.head.appendChild(st);
+}
 
 // --- 5) Import XLSX Pasca Harvest: kolom Q..U (status pengecekan + 3
 // kategori kondisi milik staff, + kategori_pasca_harvest yang auto)
