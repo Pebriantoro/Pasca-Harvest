@@ -97,8 +97,15 @@ saveRecord = async function (table, id) {
 
   const form = $('#recordForm');
   const cfg = TABLES[table];
+  const before = id ? (state[table].data.find(r => r.id === id) || null) : null;
+  // Kolom yang dikunci utk role ini TIDAK dibaca dari form (select bisa kosong kalau
+  // nilai DB beda huruf besar/kecil, mis. 'Aug' vs 'AUG' -> Phasing 2026 ke-null) —
+  // pakai nilai lama dari DB.
+  const role = currentProfile?.role;
+  const editable = role === 'admin' ? ADMIN_EDITABLE_PASCA_HARVEST : role === 'staff' ? STAFF_EDITABLE_PASCA_HARVEST : null;
   const payload = {};
   cfg.columns.forEach(col => {
+    if (before && editable && !editable.includes(col)) { payload[col] = before[col] ?? null; return; }
     const el = form.elements[col];
     let v = el.value;
     if (FIELD_META[col].type === 'number') v = v === '' ? null : parseFloat(v);
@@ -110,7 +117,6 @@ saveRecord = async function (table, id) {
 
   const errors = validatePayload(cfg, payload);
 
-  const before = id ? (state[table].data.find(r => r.id === id) || null) : null;
   const wasProgressed = before && (before.status_approval === APPROVAL_STEP2 || before.status_approval === APPROVAL_DONE);
 
   if (!before) {
@@ -142,6 +148,7 @@ saveRecord = async function (table, id) {
         await queueOfflineAction({ table, action: id ? 'update' : 'insert', payload: finalPayload, recordId: id || null, before });
         toast('Offline — data disimpan lokal, akan disinkron otomatis saat online kembali', true);
         closeModal();
+        $('#previewOverlay')?.remove();
         return;
       }
 
@@ -162,7 +169,10 @@ saveRecord = async function (table, id) {
 
       toast(id ? 'Data berhasil diperbarui' : 'Data baru berhasil ditambahkan');
       await logNotification({ table, action: id ? 'edit' : 'tambah', petakList: [finalPayload.petak], zona: finalPayload.zona });
+      // Tutup kedua modal SEKARANG; reload tabel/counter jalan di belakang (sebelumnya
+      // modal pratinjau nunggu reload + hitung ulang sidebar selesai -> nyangkut "Menyimpan…").
       closeModal();
+      $('#previewOverlay')?.remove();
       state[table].loaded = false;
       await ensureData(table);
       renderTable(table);
