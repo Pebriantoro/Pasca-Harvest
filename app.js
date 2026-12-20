@@ -4241,7 +4241,27 @@ async function openRecordModal(table, id){
   `;
   document.body.appendChild(overlay);
   if(table === 'pasca_harvest') updateKategoriPascaHarvestPreview();
-  if(table === 'kondisi_bulanan') updateStatusBulanPreview();
+  if(table === 'kondisi_bulanan'){ kbAutoFields(record, readonly); updateStatusBulanPreview(); }
+}
+// Form Kondisi Bulanan: Bulan diisi MANUAL oleh staff (hanya disejajarkan dengan input Petak
+// di barisnya); Superintendent/Supervisor/Staff otomatis dari master petak dan dikunci utk akun staff.
+function kbAutoFields(record, readonly){
+  const form = $('#recordForm');
+  if(!form || readonly) return;
+  const autoTag = ' <span style="font-weight:400; color:var(--text-faint);">(otomatis)</span>';
+  const bulanEl = form.elements.bulan;
+  if(bulanEl){
+    const box = bulanEl.closest('div');
+    box.style.cssText += ';display:flex; flex-direction:column; justify-content:flex-end;';
+  }
+  if(currentProfile?.role !== 'staff') return;
+  ['superitendent','supervisor','staff'].forEach(col => {
+    const el = form.elements[col];
+    if(!el) return;
+    el.readOnly = true;                 // readOnly (bukan disabled) supaya onPetakSelected tetap bisa mengisi
+    el.style.opacity = '.7'; el.style.cursor = 'not-allowed';
+    el.closest('div').querySelector('.field-label')?.insertAdjacentHTML('beforeend', autoTag);
+  });
 }
 // Field Petak sebagai <input> + <datalist>: pengguna bisa mengetik untuk memfilter (seperti
 // dropdown pencarian) ATAU memilih langsung dari daftar. Begitu nilainya cocok persis dengan
@@ -4274,7 +4294,7 @@ function kbPetakFieldHTML(val, readonly){
   )).sort((a,b) => a.localeCompare(b, 'id', { numeric:true }));
   const dl = suffixOptions(prefix).map(s => `<option value="${esc(s)}"></option>`).join('');
   return `<div>
-    <label class="field-label">${meta.label} <span style="font-weight:400; color:var(--text-faint);">(pilih kode wilayah, lalu ketik/pilih nomor petak)</span></label>
+    <label class="field-label">${meta.label} <span style="font-weight:400; color:var(--text-faint);">(kode wilayah + no. petak)</span></label>
     <div style="display:flex; gap:8px;">
       <select class="input" id="kbPetakPrefix" style="max-width:110px; flex:none;" ${dis} onchange="kbPetakCombine()">
         <option value="PNS" ${prefix==='PNS'?'selected':''}>PNS</option>
