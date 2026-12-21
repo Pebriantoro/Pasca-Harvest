@@ -92,7 +92,10 @@
       #kbPendingPanel .kbp-more { background:none; border:0; color:var(--accent-gold); font-size:12px; cursor:pointer; padding:8px 0 0; }
       #kbPendingPanel .kbp-ok { font-size:13px; color:var(--accent-green); font-weight:600; }
 
-      .kb-field-ok select[data-kb] { border-color: var(--accent-green) !important; box-shadow: 0 0 0 1px var(--accent-green) inset; }
+      .kb-field-ok.kb-v-baik select[data-kb]   { border-color: var(--accent-green) !important; box-shadow: 0 0 0 1px var(--accent-green) inset; color: var(--accent-green); }
+      .kb-field-ok.kb-v-cukup select[data-kb]  { border-color: var(--accent-gold) !important;  box-shadow: 0 0 0 1px var(--accent-gold) inset;  color: var(--accent-gold); }
+      .kb-field-ok.kb-v-kurang select[data-kb] { border-color: var(--accent-red) !important;   box-shadow: 0 0 0 1px var(--accent-red) inset;   color: var(--accent-red); }
+      .kb-field-ok select[data-kb] option { color: initial; }
       .kb-field-ok .field-label::after { content: ' ✓'; color: var(--accent-green); font-weight:700; }
       .kb-field-empty select[data-kb] { border-color: rgba(220,60,60,.5) !important; }
       .kb-block.kb-complete { border-left-color: var(--accent-green); }
@@ -195,7 +198,11 @@
         const f = !!s.value;
         if (f) ok++;
         const w = s.closest('div');
-        if (w) { w.classList.toggle('kb-field-ok', f); w.classList.toggle('kb-field-empty', !f); }
+        if (w) {
+          w.classList.toggle('kb-field-ok', f);
+          w.classList.toggle('kb-field-empty', !f);
+          ['baik', 'cukup', 'kurang'].forEach(v => w.classList.toggle('kb-v-' + v, s.value.toLowerCase() === v));
+        }
       });
       empty += sels.length - ok;
       total += sels.length;
