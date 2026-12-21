@@ -1,14 +1,29 @@
 (function () {
   const L = window.RKT27, $ = id => document.getElementById(id), fmt = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
-  const supa = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey);
+  const supa = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const FKEYS = [['blok', 'Blok'], ['action_plan_1', 'Action Plan'], ['varietas', 'Varietas'], ['kemasakan', 'Kemasakan'], ['status_awal', 'Status Awal'], ['umur_tebang', 'Umur Tebang']];
   const COLORS = ['#D9A94A', '#5FAE7D', '#5B8FA8', '#C1543C', '#9B7BC4', '#7FB7A3', '#C79A6B', '#6C8EBF'];
   let ALL = [], F = {}, isAdmin = false, phKey = 'phasing_1', sortK = 'petak', sortD = 1, charts = {}, importRows = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  function getHandoff() {
+    return new Promise(res => {
+      if (!window.opener) return res(null);
+      const t = setTimeout(() => res(null), 3000);
+      window.addEventListener('message', function h(ev) {
+        if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'rkt27-session') return;
+        clearTimeout(t); window.removeEventListener('message', h); res(ev.data);
+      });
+      window.opener.postMessage({ type: 'rkt27-need' }, location.origin);
+    });
+  }
   async function init() {
-    const { data: { session } } = await supa.auth.getSession();
-    if (!session) { location.replace('index.html'); return; }
+    $('rBack').onclick = e => { if (window.opener && !window.opener.closed) { e.preventDefault(); window.opener.focus(); window.close(); } };
+    const tok = await getHandoff();
+    if (!tok) { state('Sesi login tidak ditemukan. Buka halaman ini lewat tombol <b>RKT 2027</b> di aplikasi (tab utama harus masih terbuka dan login). <a class="r-btn" href="index.html">Ke halaman login</a>'); $('rAsOf').textContent = ''; return; }
+    const { data: sd, error: se } = await supa.auth.setSession({ access_token: tok.access_token, refresh_token: tok.refresh_token });
+    const session = sd && sd.session;
+    if (se || !session) { state('Sesi login habis. Tutup tab ini, login ulang di aplikasi, lalu buka RKT 2027 lagi.'); return; }
     const { data: prof } = await supa.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
     isAdmin = prof && prof.role === 'admin';
     $('rImportBtn').style.display = isAdmin ? '' : 'none';

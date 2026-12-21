@@ -2,8 +2,17 @@
    Load SETELAH app.js (dan modul lain). Tidak mengubah perilaku RKT 2026. */
 (function () {
   const KEY = 'rkt27_popup_shown', URL27 = 'rkt2027.html';
-  const go = () => { location.href = URL27; };
+  // Buka di TAB BARU. Sesi app utama hanya ada di memori (persistSession:false),
+  // jadi tab baru meminta sesi lewat postMessage (tidak disimpan di storage).
+  const go = () => { window.open(URL27, '_blank'); };
   window.rkt27Go = go;
+  window.addEventListener('message', async ev => {
+    if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'rkt27-need') return;
+    try {
+      const { data: { session } } = await supa.auth.getSession();
+      if (session) ev.source.postMessage({ type: 'rkt27-session', access_token: session.access_token, refresh_token: session.refresh_token }, location.origin);
+    } catch (e) { console.warn('rkt27 session', e); }
+  });
 
   function addSidebar() {
     if (document.getElementById('navRkt2027')) return;
@@ -49,5 +58,5 @@
       return r;
     };
   }
-  if (window.supa && supa.auth) supa.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') sessionStorage.removeItem(KEY); });
+  if (typeof supa !== 'undefined' && supa.auth) supa.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') sessionStorage.removeItem(KEY); });
 })();
