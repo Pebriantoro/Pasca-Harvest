@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RKT 2027 — Estate 2</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="rkt2027.css?v=1.3.33">
+</head>
+<body class="rkt27">
+<header class="r-head">
+  <div><h1>RKT 2027 <small>Estate 2</small></h1><div id="rAsOf" class="r-muted">Memuat…</div></div>
+  <div class="r-actions">
+    <button class="r-btn" id="rImportBtn" style="display:none">Import Excel</button>
+    <button class="r-btn" id="rFilterToggle">Filter</button>
+    <a class="r-btn r-ghost" href="index.html">← Kembali ke RKT 2026</a>
+  </div>
+</header>
+<input type="file" id="rFile" accept=".xls,.xlsx" hidden>
+<main id="rMain">
+  <section id="rFilters" class="r-card r-filters"></section>
+  <section id="rState" class="r-card" style="display:none"></section>
+  <div id="rBody" style="display:none">
+    <section id="rKpi" class="r-kpi"></section>
+    <section class="r-grid">
+      <div class="r-card r-wide"><div class="r-title">Phasing Tebang per Bulan
+        <span class="r-seg"><button data-ph="phasing_1" class="on">Phasing 1 (Koreksi)</button><button data-ph="phasing_hvt">HVT</button></span></div>
+        <canvas id="cPhasing" height="110"></canvas></div>
+      <div class="r-card"><div class="r-title">Komposisi Action Plan</div><canvas id="cAP" height="200"></canvas><div id="tAP"></div></div>
+      <div class="r-card"><div class="r-title">Action Plan per Blok</div><canvas id="cBlok" height="200"></canvas></div>
+      <div class="r-card"><div class="r-title">Luas per Varietas (Ha)</div><canvas id="cVar" height="200"></canvas></div>
+      <div class="r-card"><div class="r-title">Kemasakan</div><canvas id="cKem" height="200"></canvas></div>
+      <div class="r-card r-wide"><div class="r-title">Varietas × Bulan Tebang (Ha)</div><div id="mVar" class="r-scroll"></div></div>
+      <div class="r-card"><div class="r-title">Status Awal (Ratoon) — Ha</div><canvas id="cRat" height="200"></canvas></div>
+      <div class="r-card"><div class="r-title">Sebaran Umur Tebang (bulan) — Ha</div><canvas id="cUmur" height="200"></canvas></div>
+      <div class="r-card r-wide"><div class="r-title">Status Awal × Bulan Tebang (Ha)</div><div id="mRat" class="r-scroll"></div></div>
+      <div class="r-card r-wide"><div class="r-title">Analisa Otomatis</div><ul id="rInsight"></ul></div>
+    </section>
+    <section class="r-card"><div class="r-title">Tabel Detail <input id="rSearch" placeholder="Cari petak / blok / varietas…"><button class="r-btn" id="rExport">Export Excel</button></div>
+      <div class="r-scroll" style="max-height:420px"><table id="rTable" class="r-table"></table></div></section>
+  </div>
+</main>
+<div id="rModal" class="r-modal" style="display:none"><div class="r-card r-modal-box" id="rModalBox"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="rkt2027-logic.js?v=1.3.33"></script>
+<script src="rkt2027.js?v=1.3.33"></script>
+</body>
+</html>
