@@ -16,8 +16,13 @@ window.SUPABASE_CONFIG = {
 window.APP_NAME = 'Sistem Informasi Terpadu Estate 2';
 
 // Versi aplikasi & changelog (tampil di footer halaman login)
-window.APP_VERSION = '1.3.31';
+window.APP_VERSION = '1.3.32';
 window.APP_CHANGELOG = [
+  { version: '1.3.32', date: '21 Des 2026', notes: [
+    'Kondisi Bulanan (Staff): panel "Petak Belum Terisi" di atas tabel — daftar petak, progres, bulan kosong, tombol Isi.',
+    'Form tambah data: field terisi bertanda hijau, field kosong merah tipis, counter per bulan, tombol Simpan terkunci sampai semua field terisi.',
+    'Bel notifikasi: hitungan bulan kosong sekarang dari BAPP (sama dengan form & panel).',
+  ] },
   { version: '1.3.9', date: '23 Jul 2026', notes: [
     'Pasca Harvest: kolom Estimasi TCH 2026 (H) sekarang ikut ke-update saat admin import Excel — sebelumnya diabaikan total. Kolom Q–U (pengecekan staff) tetap tidak disentuh.',
   ] },
