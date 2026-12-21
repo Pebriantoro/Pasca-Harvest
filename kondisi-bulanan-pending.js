@@ -105,7 +105,18 @@
       #kbFillSummary { grid-column:1 / -1; font-size:12px; padding:8px 12px; border-radius:10px; margin-top:10px; font-weight:600; cursor:default; }
       #kbFillSummary.kb-sum-bad { background:rgba(220,60,60,.12); color:var(--accent-red); cursor:pointer; }
       #kbFillSummary.kb-sum-ok  { background:rgba(60,170,90,.14); color:var(--accent-green); }
-      #modalOverlay .btn-primary:disabled { opacity:.45; cursor:not-allowed; }`;
+      #modalOverlay .btn-primary:disabled { opacity:.45; cursor:not-allowed; }
+      #kbHistory { grid-column:1 / -1; margin:10px 0; border:1px solid var(--border, rgba(128,128,128,.3)); border-radius:12px; padding:8px 12px; }
+      #kbHistory summary { cursor:pointer; font-size:12.5px; font-weight:700; }
+      #kbHistory summary small { font-weight:500; color:var(--text-faint); margin-left:6px; }
+      #kbHistory .kbh-wrap { overflow-x:auto; margin-top:8px; }
+      #kbHistory table.kbh { width:100%; border-collapse:collapse; font-size:11px; }
+      #kbHistory .kbh th, #kbHistory .kbh td { padding:5px 7px; border-bottom:1px solid rgba(128,128,128,.18); text-align:left; white-space:nowrap; }
+      #kbHistory .kbh th { color:var(--text-faint); font-weight:600; }
+      #kbHistory .kbh-empty td { color:var(--text-faint); font-style:italic; }
+      #kbHistory .kbh-baik   { color:var(--accent-green); font-weight:700; }
+      #kbHistory .kbh-cukup  { color:var(--accent-gold);  font-weight:700; }
+      #kbHistory .kbh-kurang { color:var(--accent-red);   font-weight:700; }`;
     document.head.appendChild(st);
   }
 
@@ -251,10 +262,69 @@
       if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus(); }
     });
     box.insertAdjacentElement('afterend', sum);
+    const hist = document.createElement('details');
+    hist.id = 'kbHistory'; hist.open = true; hist.style.display = 'none';
+    box.insertAdjacentElement('beforebegin', hist);
     new MutationObserver(refreshFill).observe(box, { childList: true });
     box.addEventListener('change', refreshFill);
     refreshFill();
   };
+
+  /* ---------- 4) riwayat bulan terisi per petak (di dalam form) ---------- */
+  const HCOLS = [['kategori_lalang', 'Lalang'], ['kategori_perumpungan', 'Perump.'], ['kategori_rayutan', 'Rayutan'],
+    ['kategori_intensitas_hama', 'Hama'], ['kategori_drainage', 'Drainage'], ['kategori_tanggul_berem', 'Tanggul']];
+  let histToken = 0, histTimer = null;
+  const scoreOf = r => {
+    let sc = 0, any = false;
+    STATUS_BULAN_TRIGGER_COLS.forEach(c => { const v = STATUS_BULAN_NILAI[r[c]]; if (v !== undefined) { any = true; sc += v * STATUS_BULAN_BOBOT[c]; } });
+    return any ? sc : null;
+  };
+  const labelOf = sc => (sc >= 2.34 ? 'Baik' : sc >= 1.67 ? 'Cukup' : 'Kurang');
+  const chip = v => (v ? `<span class="kbh-${String(v).toLowerCase()}">${esc(v)}</span>` : '·');
+
+  async function renderHistory(petakVal) {
+    const el = document.getElementById('kbHistory');
+    if (!el) return;
+    const key = keyOf(petakVal), my = ++histToken;
+    const master = (await ensureData('pasca_harvest')).find(r => keyOf(r.petak) === key);
+    if (my !== histToken) return;
+    if (!master) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    let rows = [];
+    try { const { data } = await supa.from('kondisi_bulanan').select('*').ilike('petak', key); rows = data || []; } catch (e) { /* pakai data lokal */ }
+    if (my !== histToken) return;
+    const byB = new Map();
+    rows.concat((state.kondisi_bulanan?.data || []).filter(r => keyOf(r.petak) === key)).forEach(r => { const b = String(r.bulan); if (!byB.has(b)) byB.set(b, r); });
+    const bapp = parseBapp(master.bapp);
+    const filledNums = [...byB.keys()].map(Number).filter(x => x >= 1 && x <= 12);
+    const total = Math.min(12, Math.max(bapp ? bulanBerjalan(bapp) : 0, ...filledNums, 0));
+    if (!total) { el.style.display = 'none'; el.innerHTML = ''; return; }
+
+    const acc = []; let terisi = 0, body = '';
+    for (let k = 1; k <= total; k++) {
+      let per = '';
+      if (bapp) { const d = new Date(bapp.getFullYear(), bapp.getMonth() + k - 1, 1); per = `${MONTH_ID[d.getMonth()]} ${d.getFullYear()}`; }
+      const r = byB.get(String(k));
+      if (!r) { body += `<tr class="kbh-empty"><td>${k}</td><td>${per}</td><td colspan="8">belum diisi</td></tr>`; continue; }
+      terisi++;
+      const sc = scoreOf(r); if (sc !== null) acc.push(sc);
+      const cum = acc.length ? acc.reduce((a, b) => a + b, 0) / acc.length : null;
+      body += `<tr><td><b>${k}</b></td><td>${per}</td>${HCOLS.map(([c]) => `<td>${chip(r[c])}</td>`).join('')}<td>${chip(r.status_bulan || computeStatusBulan(r))}</td><td>${cum === null ? '·' : `${chip(labelOf(cum))} <small>${cum.toFixed(2)}</small>`}</td></tr>`;
+    }
+    el.style.display = '';
+    el.innerHTML = `<summary>Riwayat ${esc(master.petak)} <small>${terisi} dari ${total} bulan terisi</small></summary>
+      <div class="kbh-wrap"><table class="kbh"><tr><th>Bln</th><th>Periode</th>${HCOLS.map(([, l]) => `<th>${l}</th>`).join('')}<th>Status</th><th>Kumulatif</th></tr>${body}</table>
+      <p class="kb-hint" style="margin:6px 0 0">Kumulatif = rata-rata skor bulan 1 sampai bulan itu (bobot sama dengan Status Bulan). Skor: Baik ≥ 2,34 · Cukup ≥ 1,67.</p></div>`;
+  }
+
+  if (typeof onPetakSelected === 'function') {
+    const _prevSel = onPetakSelected;
+    onPetakSelected = function (v) {
+      const r = _prevSel.apply(this, arguments);
+      clearTimeout(histTimer);
+      histTimer = setTimeout(() => renderHistory(v), 250);
+      return r;
+    };
+  }
 
   /* ---------- 3) bel notifikasi: hitungan bulan dari BAPP ---------- */
   if (typeof computePascaHarvestReminders === 'function') {

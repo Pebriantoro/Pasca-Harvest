@@ -16,8 +16,11 @@ window.SUPABASE_CONFIG = {
 window.APP_NAME = 'Sistem Informasi Terpadu Estate 2';
 
 // Versi aplikasi & changelog (tampil di footer halaman login)
-window.APP_VERSION = '1.3.33';
+window.APP_VERSION = '1.3.36';
 window.APP_CHANGELOG = [
+  { version: '1.3.36', date: '21 Des 2026', notes: [
+    'Kondisi Bulanan (Staff): form menampilkan Riwayat petak — nilai tiap kategori, status bulan, dan kumulatif untuk bulan 1 sampai 12 yang sudah diinput.',
+  ] },
   { version: '1.3.33', date: '21 Des 2026', notes: [
     'RKT 2027: halaman baru rkt2027.html (grafik & analisa phasing, Action Plan, blok/varietas, umur & ratoon). Import Excel khusus admin (ganti total). Popup sekali per login + tombol di sidebar dan Beranda.',
   ] },
