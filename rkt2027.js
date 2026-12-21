@@ -1,6 +1,11 @@
 (function () {
   const L = window.RKT27, $ = id => document.getElementById(id), fmt = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
-  const supa = window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  let supa = null, roleInfo = '';
+  // Token dari tab utama dipasang langsung di header Authorization (tidak bergantung setSession).
+  const mkClient = token => window.supabase.createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: 'Bearer ' + token } } });
+  const jwtSub = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { return null; } };
   const FKEYS = [['blok', 'Blok'], ['action_plan_1', 'Action Plan'], ['varietas', 'Varietas'], ['kemasakan', 'Kemasakan'], ['status_awal', 'Status Awal'], ['umur_tebang', 'Umur Tebang']];
   const COLORS = ['#D9A94A', '#5FAE7D', '#5B8FA8', '#C1543C', '#9B7BC4', '#7FB7A3', '#C79A6B', '#6C8EBF'];
   let ALL = [], F = {}, isAdmin = false, phKey = 'phasing_1', sortK = 'petak', sortD = 1, charts = {}, importRows = null;
@@ -21,11 +26,12 @@
     $('rBack').onclick = e => { if (window.opener && !window.opener.closed) { e.preventDefault(); window.opener.focus(); window.close(); } };
     const tok = await getHandoff();
     if (!tok) { state('Sesi login tidak ditemukan. Buka halaman ini lewat tombol <b>RKT 2027</b> di aplikasi (tab utama harus masih terbuka dan login). <a class="r-btn" href="index.html">Ke halaman login</a>'); $('rAsOf').textContent = ''; return; }
-    const { data: sd, error: se } = await supa.auth.setSession({ access_token: tok.access_token, refresh_token: tok.refresh_token });
-    const session = sd && sd.session;
-    if (se || !session) { state('Sesi login habis. Tutup tab ini, login ulang di aplikasi, lalu buka RKT 2027 lagi.'); return; }
-    const { data: prof } = await supa.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
-    isAdmin = prof && prof.role === 'admin';
+    supa = mkClient(tok.access_token);
+    const uid = jwtSub(tok.access_token);
+    if (!uid) { state('Sesi login tidak valid. Tutup tab ini, login ulang di aplikasi, lalu buka RKT 2027 lagi.'); return; }
+    const { data: prof, error: pe } = await supa.from('profiles').select('role').eq('id', uid).maybeSingle();
+    isAdmin = !!prof && prof.role === 'admin';
+    roleInfo = pe ? 'gagal baca profil: ' + pe.message : 'role: ' + (prof ? prof.role : 'profil tidak ditemukan');
     $('rImportBtn').style.display = isAdmin ? '' : 'none';
     $('rImportBtn').onclick = () => $('rFile').click();
     $('rFile').onchange = onFile;
@@ -42,12 +48,13 @@
       for (;;) { const { data, error } = await supa.from('rkt2027_petak').select('*').range(from, from + 999); if (error) throw error; all = all.concat(data); if (data.length < 1000) break; from += 1000; }
       ALL = all;
     } catch (e) { state(`Gagal memuat data: ${esc(e.message || e)} <button class="r-btn" onclick="location.reload()">Coba lagi</button>`); return; }
-    if (!ALL.length) { state(isAdmin ? 'Belum ada data RKT 2027. Klik <b>Import Excel</b> untuk mengisi.' : 'Belum ada data RKT 2027.'); $('rAsOf').textContent = 'Belum ada data'; return; }
-    const t = ALL.map(r => r.imported_at).sort().pop(); $('rAsOf').textContent = 'Data per ' + new Date(t).toLocaleString('id-ID');
+    if (!ALL.length) { state(isAdmin ? 'Belum ada data RKT 2027. Klik <b>Import Excel</b> untuk mengisi.' : 'Belum ada data RKT 2027.'); $('rAsOf').textContent = 'Belum ada data · ' + roleInfo; return; }
+    const t = ALL.map(r => r.imported_at).sort().pop(); $('rAsOf').textContent = 'Data per ' + new Date(t).toLocaleString('id-ID') + ' · ' + roleInfo;
     $('rState').style.display = 'none'; $('rBody').style.display = ''; buildFilters(); render();
   }
   function state(h) { $('rState').style.display = ''; $('rState').innerHTML = h; $('rBody').style.display = 'none'; }
   function buildFilters() {
+    $('rFilters').style.display = '';
     $('rFilters').innerHTML = FKEYS.map(([k, n]) => `<label>${n}<select data-k="${k}"><option value="">Semua</option>${[...new Set(ALL.map(r => r[k]).filter(v => v != null))].sort((a, b) => String(a).localeCompare(String(b), 'id', { numeric: true })).map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('') + '<label>&nbsp;<button class="r-btn r-ghost" id="rReset">Reset</button></label>';
     $('rFilters').querySelectorAll('select').forEach(s => s.onchange = () => { F[s.dataset.k] = s.value; render(); });
     $('rReset').onclick = () => { F = {}; $('rFilters').querySelectorAll('select').forEach(s => s.value = ''); render(); };
