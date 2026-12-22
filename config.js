@@ -16,8 +16,11 @@ window.SUPABASE_CONFIG = {
 window.APP_NAME = 'Sistem Informasi Terpadu Estate 2';
 
 // Versi aplikasi & changelog (tampil di footer halaman login)
-window.APP_VERSION = '1.3.36';
+window.APP_VERSION = '1.3.37';
 window.APP_CHANGELOG = [
+  { version: '1.3.37', date: '22 Des 2026', notes: [
+    'Kondisi Bulanan: panel Monitoring Input Staff (Bulan 1–12) untuk Supervisor, Superintendent, Manager, dan Admin.',
+  ] },
   { version: '1.3.36', date: '21 Des 2026', notes: [
     'Kondisi Bulanan (Staff): form menampilkan Riwayat petak — nilai tiap kategori, status bulan, dan kumulatif untuk bulan 1 sampai 12 yang sudah diinput.',
   ] },
